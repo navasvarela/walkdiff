@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react"
 import type { ReactElement } from "react"
-import { AiReviewStatus, CheckOutcome, isHostedPullRequest, isHostedReview, namesOfChecks, summarizeChecks, UnitChangeKind, UnitImpactStatus, aiNotesForStop, digestAiReview, changeSummary, PATH_RULES, StopCoverageKind, isReviewed, ItemKind, nextUnreviewedStop, overallProgress, pathProgress, remainingOffPath, reviewPlanFor, stopItems, CHECKS_SECTION, dimensionSections, factPhrases } from "@walkdiff/review-model"
-import type { ChangedUnit, CheckRun, ReviewModel, RiskAssessment, SkippedCheck, LineCoverage, ReviewPlan, ReviewStop, Progress, RemainingCounts, ReviewState } from "@walkdiff/review-model"
+import { AiReviewStatus, CheckOutcome, isHostedPullRequest, isHostedReview, summarizeChecks, aiNotesForStop, changeSummary, PATH_RULES, StopCoverageKind, isReviewed, nextUnreviewedStop, overallProgress, pathProgress, remainingOffPath, reviewPlanFor, stopItems, CHECKS_SECTION, dimensionSections, factPhrases, aiBriefNote, allClearNote, briefNote, callersSummary, changedSinceNote, coverageSentences, fileNotInCoverageNote, finishLede, finishTitle, leftOutLines, noLineDataNote, noReasonNote, NO_RELATED_TESTS, notCheckedTitle, NOT_CHECKED_LEDE, offPathNote, PATH_INTRO, PATH_MISSES, pathTitle, RELATED_TESTS_CAVEAT, RELATED_TESTS_LEAD, remainingLines } from "@walkdiff/review-model"
+import type { ChangedUnit, CheckRun, ReviewModel, RiskAssessment, SkippedCheck, LineCoverage, ReviewPlan, ReviewStop, Progress, ReviewState } from "@walkdiff/review-model"
 import { lineCommentsIn } from "../lineComments.ts"
 import type { LineComment } from "../lineComments.ts"
 import { isConnectedToApp } from "../appApi.ts"
@@ -35,7 +35,6 @@ const PREVIOUS_KEY = "k"
 const MARK_KEY = "r"
 const PERCENT = 100
 const COPY_CONFIRMATION_MS = 2_000
-const MAX_UNCOVERED_LINES_NAMED = 8
 const CopyResult = { None: "none", Copied: "copied", Failed: "failed" } as const
 type CopyResult = (typeof CopyResult)[keyof typeof CopyResult]
 
@@ -75,9 +74,10 @@ export function ReviewGuide({ review, route }: ReviewGuideProps): ReactElement {
 }
 
 function AllClear({ checks }: { readonly checks: readonly CheckRun[] }): ReactElement {
+  const note = allClearNote(checks)
   return (
     <p className="guide-all-clear">
-      <strong>No security findings or breaking changes.</strong> Checked with {namesOfChecks(checks)}. They can miss real problems, so this doesn't mean the change is safe.
+      <strong>{note.lead}</strong> {note.detail}
     </p>
   )
 }
@@ -91,11 +91,7 @@ function Brief({ review, plan, state }: { readonly review: ReviewModel; readonly
         <div className="guide-main">
           <ReviewerSummary />
 
-          {changedAtOpen.length > 0 && (
-            <p className="guide-updated">
-              <strong>This PR has changed since your last review.</strong> {changedAtOpen.length} {changedAtOpen.length === 1 ? "change you reviewed needs" : "changes you reviewed need"} another look.
-            </p>
-          )}
+          {changedAtOpen.length > 0 && <ChangedSince count={changedAtOpen.length} />}
 
           <BriefStart plan={plan} state={state} />
 
@@ -123,6 +119,15 @@ function BriefHeading({ review }: { readonly review: ReviewModel }): ReactElemen
   )
 }
 
+function ChangedSince({ count }: { readonly count: number }): ReactElement {
+  const note = changedSinceNote(count)
+  return (
+    <p className="guide-updated">
+      <strong>{note.lead}</strong> {note.detail}
+    </p>
+  )
+}
+
 /** The one action on the page, with what it will take, so it reads as the way forward. */
 function BriefStart({ plan, state }: { readonly plan: ReviewPlan; readonly state: ReviewState }): ReactElement {
   const path = pathProgress(plan, state)
@@ -131,14 +136,8 @@ function BriefStart({ plan, state }: { readonly plan: ReviewPlan; readonly state
   return (
     <section className="guide-start" aria-label="Start the review">
       <div className="guide-effort">
-        <p className="guide-effort-title">
-          {started ? `You've reviewed ${path.reviewed} of ${path.total} on the path` : plan.stops.length === 0 ? "No changes need close attention" : `${plan.stops.length} ${plan.stops.length === 1 ? "change needs" : "changes need"} your attention`}
-        </p>
-        <p className="guide-note">
-          {plan.lowerPriorityTotal > 0 && `${plan.lowerPriorityTotal} more ${plan.lowerPriorityTotal === 1 ? "is" : "are"} lower priority. `}
-          {plan.stops.length === 0 && plan.lowerPriorityTotal > 0 && "Nothing stands out, so see everything under All changes. "}
-          {plan.sizeNote !== null && `${plan.sizeNote}. Consider splitting it.`}
-        </p>
+        <p className="guide-effort-title">{pathTitle(plan.stops.length, path)}</p>
+        <p className="guide-note">{briefNote(plan)}</p>
         {started && <ProgressBar progress={path} label="Progress on the path" />}
       </div>
       {plan.stops.length > 0 && (
@@ -247,31 +246,21 @@ function BriefChecks({ plan }: { readonly plan: ReviewPlan }): ReactElement {
 /** Anything flagged that the path can't take a reviewer to, which they could otherwise miss. */
 function OffPathWarning({ plan }: { readonly plan: ReviewPlan }): ReactElement | null {
   if (plan.findingsOffPath === 0) return null
+  const note = offPathNote(plan.findingsOffPath)
   return (
     <p className="guide-updated">
-      <strong>
-        {plan.findingsOffPath} {plan.findingsOffPath === 1 ? "finding isn't" : "findings aren't"} on the path,
-      </strong>{" "}
-      usually because {plan.findingsOffPath === 1 ? "it's" : "they're"} in a test or skippable file. <a href={RISKS_HASH}>Read {plan.findingsOffPath === 1 ? "it" : "them"} under Risks</a>.
+      <strong>{note.lead}</strong> {note.detail} <a href={RISKS_HASH}>Read {plan.findingsOffPath === 1 ? "it" : "them"} under Risks</a>.
     </p>
   )
 }
 
 /** The rules behind the path, and what they leave out, so "lower priority" is never a mystery. */
 function WhyThesePanel({ plan }: { readonly plan: ReviewPlan }): ReactElement {
-  const left = plan.lowerPriority
-  const leftOut = [
-    plan.pastTheLimit > 0 && `${plan.pastTheLimit} past the path's length limit. They earned a place, but have no findings.`,
-    left.otherCode > 0 && `${left.otherCode} other edits to existing code, with no signal above.`,
-    left.newCode > 0 && `${left.newCode} new functions or types that nothing else uses yet.`,
-    left.quiet > 0 && `${left.quiet} changes to formatting, comments, names or location only.`,
-    left.testFiles > 0 && `${left.testFiles} test files.`,
-    left.otherFiles > 0 && `${left.otherFiles} other files, such as docs or config.`,
-  ].filter((line) => typeof line === "string")
+  const leftOut = leftOutLines(plan)
   return (
     <details className="guide-explain">
       <summary>How Walkdiff chose what to highlight</summary>
-      <p>A change goes on the path for any of these, and the order follows the same list:</p>
+      <p>{PATH_INTRO}</p>
       <ol>
         {PATH_RULES.map((rule) => (
           <li key={rule}>{rule}</li>
@@ -288,31 +277,21 @@ function WhyThesePanel({ plan }: { readonly plan: ReviewPlan }): ReactElement {
         </>
       )}
       <p>
-        <strong>What this can miss:</strong> these are signals, and Walkdiff doesn't understand what the code is for. A wrong calculation in code nothing else uses would rank low, so if you know a change is delicate, look at it under All changes.
+        <strong>{PATH_MISSES.lead}</strong> {PATH_MISSES.detail}
       </p>
     </details>
   )
 }
 
 function AiCard({ review }: { readonly review: ReviewModel }): ReactElement | null {
-  if (review.ai.status === AiReviewStatus.Unavailable) {
-    return (
-      <section className="guide-card">
-        <h2 className="guide-card-title">AI review</h2>
-        <p className="guide-note">It didn't run: {review.ai.reason}.</p>
-      </section>
-    )
-  }
-  const digest = digestAiReview(review.ai)
-  if (digest === undefined) return null
+  const note = aiBriefNote(review.ai)
+  if (note === undefined) return null
   return (
     <section className="guide-card">
       <h2 className="guide-card-title">
-        AI review <a href={AI_REVIEW_HASH}>Read</a>
+        AI review {review.ai.status === AiReviewStatus.Completed && <a href={AI_REVIEW_HASH}>Read</a>}
       </h2>
-      <p className="guide-note">
-        {digest.mismatches.length} {digest.mismatches.length === 1 ? "difference" : "differences"} from the description, {digest.questions.length} {digest.questions.length === 1 ? "question" : "questions"} to answer.
-      </p>
+      <p className="guide-note">{note}</p>
     </section>
   )
 }
@@ -443,7 +422,7 @@ function StopView({ review, stop, index, total }: { readonly review: ReviewModel
       <div className="guide-why">
         <p className="guide-why-title">Why it's here</p>
         {stop.reasons.length === 0 ? (
-          <p>{stop.unit?.change.kind === UnitChangeKind.Added ? "It's new code, included so the path has somewhere to start. Nothing specific stands out." : "It changes existing code, though nothing specific stands out."}</p>
+          <p>{noReasonNote(stop)}</p>
         ) : (
           <ul>
             {stop.reasons.map((reason) => (
@@ -536,9 +515,8 @@ function StopCode({ stop }: { readonly stop: ReviewStop }): ReactElement {
 
 function Callers({ unit, review }: { readonly unit: ChangedUnit; readonly review: ReviewModel }): ReactElement | null {
   const impact = unit.impact
-  if (impact === null) return null
-  if (impact.status === UnitImpactStatus.Traced && impact.totalReferences === 0) return null
-  const summary = impact.status === UnitImpactStatus.Traced ? `Used in ${impact.totalReferences} ${impact.totalReferences === 1 ? "place" : "places"}` : "Callers weren't traced"
+  const summary = callersSummary(unit)
+  if (impact === null || summary === undefined) return null
   return (
     <details className="guide-section guide-details">
       <summary>{summary}</summary>
@@ -553,24 +531,20 @@ function TestEvidence({ stop, source }: { readonly stop: ReviewStop; readonly so
     <section className="guide-section guide-evidence">
       <h2 className="guide-heading">Test evidence</h2>
       {stop.coverage?.kind === StopCoverageKind.Lines && <CoverageLine coverage={stop.coverage} source={source} />}
-      {stop.coverage?.kind === StopCoverageKind.FileNotInReport && (
-        <p className="guide-coverage guide-coverage-gap">
-          <strong>Its file isn't in the coverage report.</strong> Most tools list only the files tests load, so no test may have loaded it. Or {source ?? "the report"} covers only part of the code.
-        </p>
-      )}
-      {stop.coverage === null && source !== undefined && <p>{source} has no line data for this change.</p>}
+      {stop.coverage?.kind === StopCoverageKind.FileNotInReport && <FileNotInCoverage source={source} />}
+      {stop.coverage === null && source !== undefined && <p>{noLineDataNote(source)}</p>}
       {stop.relatedTests.length === 0 ? (
-        <p>No changed test mentions this. That doesn't mean it's untested.</p>
+        <p>{NO_RELATED_TESTS}</p>
       ) : (
         <p>
-          Changed tests that mention it:{" "}
+          {RELATED_TESTS_LEAD}{" "}
           {stop.relatedTests.map((test, index) => (
             <span key={test}>
               {index > 0 && ", "}
               <code>{test}</code>
             </span>
           ))}
-          . This is a hint, not proof that it's tested.
+          . {RELATED_TESTS_CAVEAT}
         </p>
       )}
     </section>
@@ -578,16 +552,20 @@ function TestEvidence({ stop, source }: { readonly stop: ReviewStop; readonly so
 }
 
 function CoverageLine({ coverage, source }: { readonly coverage: LineCoverage; readonly source: string | undefined }): ReactElement {
-  const covered = coverage.coveredLines.length
-  const total = covered + coverage.uncoveredLines.length
-  const lines = coverage.uncoveredLines.length > MAX_UNCOVERED_LINES_NAMED ? `${coverage.uncoveredLines.slice(0, MAX_UNCOVERED_LINES_NAMED).join(", ")} and ${coverage.uncoveredLines.length - MAX_UNCOVERED_LINES_NAMED} more` : coverage.uncoveredLines.join(", ")
+  const sentences = coverageSentences(coverage, source)
   return (
-    <p className={covered === total ? "guide-coverage guide-coverage-full" : "guide-coverage guide-coverage-gap"}>
-      <strong>
-        {covered} of {total} changed {total === 1 ? "line" : "lines"} ran in tests.
-      </strong>{" "}
-      {covered < total && `Didn't run: ${coverage.uncoveredLines.length === 1 ? "line" : "lines"} ${lines}. `}
-      <span className="guide-note">From {source}. Running a line doesn't prove its behaviour was checked.</span>
+    <p className={sentences.isFull ? "guide-coverage guide-coverage-full" : "guide-coverage guide-coverage-gap"}>
+      <strong>{sentences.lead}</strong> {sentences.uncovered !== "" && `${sentences.uncovered} `}
+      <span className="guide-note">{sentences.note}</span>
+    </p>
+  )
+}
+
+function FileNotInCoverage({ source }: { readonly source: string | undefined }): ReactElement {
+  const note = fileNotInCoverageNote(source)
+  return (
+    <p className="guide-coverage guide-coverage-gap">
+      <strong>{note.lead}</strong> {note.detail}
     </p>
   )
 }
@@ -595,18 +573,14 @@ function CoverageLine({ coverage, source }: { readonly coverage: LineCoverage; r
 function Finish({ review, plan, state }: { readonly review: ReviewModel; readonly plan: ReviewPlan; readonly state: ReviewState }): ReactElement {
   const path = pathProgress(plan, state)
   const overall = overallProgress(review.files, state)
-  const pathDone = path.total > 0 && path.reviewed === path.total
-  const allDone = overall.total > 0 && overall.reviewed === overall.total
-  const remaining = describeRemaining(remainingOffPath(review.files, plan, state))
+  const remaining = remainingLines(remainingOffPath(review.files, plan, state))
   const comments = commentsOnItems(review.files, state)
   const lineComments = lineCommentsIn(state.comments, review.files)
   const resumeAt = nextUnreviewedStop(plan, state)
   return (
     <main className="guide-stop guide-finish">
-      <h1 className="guide-title">{finishTitle(allDone, pathDone, path)}</h1>
-      <p className="guide-lede">
-        {overall.reviewed} of {overall.total} changes reviewed overall. The decision is yours: Walkdiff only points at what to look at.
-      </p>
+      <h1 className="guide-title">{finishTitle(path, overall)}</h1>
+      <p className="guide-lede">{finishLede(overall)}</p>
 
       {isConnectedToApp() && isHostedReview(review) ? (
         <SubmitReviewForm review={review} comments={comments} lineComments={lineComments} />
@@ -646,21 +620,15 @@ function Finish({ review, plan, state }: { readonly review: ReviewModel; readonl
   )
 }
 
-function finishTitle(allDone: boolean, pathDone: boolean, path: Progress): string {
-  if (allDone) return "You've reviewed every change"
-  if (path.total === 0) return "Nothing here needed a close look"
-  return pathDone ? "You've finished the review path" : `${path.reviewed} of ${path.total} reviewed on the path`
-}
-
 /** A check that didn't run is a gap in what the reviewer can rely on, so it must not look routine. */
 function NotCheckedWarning({ checks }: { readonly checks: readonly SkippedCheck[] }): ReactElement | null {
   if (checks.length === 0) return null
   return (
     <section className="guide-warning" aria-labelledby="guide-not-checked">
       <h2 id="guide-not-checked" className="guide-warning-title">
-        <span aria-hidden="true">⚠</span> {checks.length === 1 ? "1 check didn't run" : `${checks.length} checks didn't run`}
+        <span aria-hidden="true">⚠</span> {notCheckedTitle(checks.length)}
       </h2>
-      <p className="guide-warning-lede">Walkdiff can't tell you anything about these, so a clean result here doesn't cover them.</p>
+      <p className="guide-warning-lede">{NOT_CHECKED_LEDE}</p>
       <ul className="guide-warning-list">
         {checks.map(({ check, reason }) => (
           <li key={check}>
@@ -700,16 +668,6 @@ function Comments({ comments, lineComments }: { readonly comments: readonly Item
       {copyResult === CopyResult.Failed && <p className="guide-note">Your browser blocked copying. Select the comments above and copy them instead.</p>}
     </section>
   )
-}
-
-function describeRemaining(counts: RemainingCounts): string[] {
-  const line = (count: number, one: string, many: string): string[] => (count === 0 ? [] : [`${count} ${count === 1 ? one : many}`])
-  return [
-    ...line(counts[ItemKind.ChangedCode], "other code change", "other code changes"),
-    ...line(counts[ItemKind.NewCode], "new function or type", "new functions or types"),
-    ...line(counts[ItemKind.Test], "test change", "test changes"),
-    ...line(counts[ItemKind.File], "other file, such as docs or config", "other files, such as docs or config"),
-  ]
 }
 
 function useKeyboardShortcuts(route: GuideRoute, plan: ReviewPlan, toggleReviewed: (() => void) | undefined): void {
