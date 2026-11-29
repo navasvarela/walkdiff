@@ -1,7 +1,7 @@
 import { z } from "zod"
 import { CheckOutcome, summarizeChecks } from "../checkSummary.ts"
 import { changedUnitsOf, isBehaviourChange, namesOfChecks, securitySummary, untouchedReferences } from "../queries.ts"
-import { previousPathOf } from "../diffLines.ts"
+import { commentableLines, previousPathOf } from "../diffLines.ts"
 import { AiReviewStatus, DiffLineKind, FileContentKind, IntentVerdict, isHostedPullRequest, RiskSeverity, unitSnapshotSchema } from "../schema.ts"
 import type { ChangedFile, ChangedUnit, Citation, ReviewModel, Risk, UnitSnapshot } from "../schema.ts"
 import { digestAiReview, aiNotesForStop } from "./aiDigest.ts"
@@ -40,7 +40,8 @@ export type GuideRequest = z.infer<typeof guideRequestSchema>
 export const GuideLineKind = { Context: "context", Added: "added", Removed: "removed", Hunk: "hunk", Elided: "elided" } as const
 export type GuideLineKind = (typeof GuideLineKind)[keyof typeof GuideLineKind]
 
-const guideLineSchema = z.object({ kind: z.enum(GuideLineKind), text: z.string(), oldLine: lineNumber.nullable(), newLine: lineNumber.nullable() })
+/** `commentable` marks lines inside the diff's hunks, the only ones a host takes a comment on. */
+const guideLineSchema = z.object({ kind: z.enum(GuideLineKind), text: z.string(), oldLine: lineNumber.nullable(), newLine: lineNumber.nullable(), commentable: z.boolean() })
 export type GuideLine = z.infer<typeof guideLineSchema>
 
 const guideFindingSchema = z.object({ severity: z.enum(RiskSeverity), title: z.string(), detail: z.string(), path: z.string().nullable(), line: lineNumber.nullable(), evidence: z.string().nullable() })
@@ -202,8 +203,9 @@ function stopOf(review: ReviewModel, stop: ReviewStop, state: ReviewState, atOpe
     changedSinceReview: !reviewed && items.some((item) => state.reviewed.has(item.id)),
     items: items.map(markOf),
     commentLine: first === undefined ? null : firstAddedLine(first),
-    code: stop.unit === null ? hunkLines(stop.file) : unitLines(stop.unit),
-    sinceReview: wasChanged && earlier.snapshot !== null && first.snapshot !== null ? versionLines(earlier.snapshot, first.snapshot) : null,
+    code: withCommentable(stop.file, stop.unit === null ? hunkLines(stop.file) : unitLines(stop.unit)),
+    // Against the version seen before, not the PR's diff, so nothing there takes a comment.
+    sinceReview: wasChanged && earlier.snapshot !== null && first.snapshot !== null ? versionLines(earlier.snapshot, first.snapshot).map((line) => ({ ...line, commentable: false })) : null,
     aiNotes: aiNotesForStop(review.ai, stop),
     // A finding about the whole file is already among the reasons.
     findings: stop.findings.filter((finding) => finding.location?.line !== null).map(findingOf),
@@ -235,8 +237,22 @@ function referencesOf(unit: ChangedUnit): z.infer<typeof referenceSchema>[] {
   return unit.impact.references.map((reference) => ({ path: reference.path, line: reference.line, snippet: reference.snippet, untouched: untouched.has(reference) }))
 }
 
+/** A line of code before it's known whether the host takes a comment on it. */
+interface UnmarkedLine {
+  readonly kind: GuideLineKind
+  readonly text: string
+  readonly oldLine: number | null
+  readonly newLine: number | null
+}
+
+/** A host takes a comment on a line of the diff's hunks: by its new number, or its old one for a removed line. */
+function withCommentable(file: ChangedFile, lines: readonly UnmarkedLine[]): GuideLine[] {
+  const commentable = commentableLines(file.diff)
+  return lines.map((line) => ({ ...line, commentable: line.newLine !== null ? commentable.new.has(line.newLine) : line.oldLine !== null && commentable.old.has(line.oldLine) }))
+}
+
 /** A unit's change as one column of lines: before and after, aligned, with long unchanged runs folded. */
-function unitLines(unit: ChangedUnit): GuideLine[] {
+function unitLines(unit: ChangedUnit): UnmarkedLine[] {
   const before = "before" in unit.change ? unit.change.before : undefined
   const after = "after" in unit.change ? unit.change.after : undefined
   if (before !== undefined && after !== undefined) return versionLines(before, after)
@@ -249,7 +265,7 @@ function numberOf(snapshot: UnitSnapshot, offset: number): number | null {
   return snapshot.elidesNestedUnits ? null : snapshot.startLine + offset
 }
 
-function oneSide(snapshot: UnitSnapshot, kind: GuideLineKind): GuideLine[] {
+function oneSide(snapshot: UnitSnapshot, kind: GuideLineKind): UnmarkedLine[] {
   return snapshot.text.split("\n").map((text, offset) => ({
     kind,
     text,
@@ -258,7 +274,7 @@ function oneSide(snapshot: UnitSnapshot, kind: GuideLineKind): GuideLine[] {
   }))
 }
 
-function versionLines(before: UnitSnapshot, after: UnitSnapshot): GuideLine[] {
+function versionLines(before: UnitSnapshot, after: UnitSnapshot): UnmarkedLine[] {
   let oldOffset = 0
   let newOffset = 0
   const numbered = alignLines(before.text, after.text).map((row) => ({
@@ -266,9 +282,9 @@ function versionLines(before: UnitSnapshot, after: UnitSnapshot): GuideLine[] {
     oldLine: row.left === undefined ? null : numberOf(before, oldOffset++),
     newLine: row.right === undefined ? null : numberOf(after, newOffset++),
   }))
-  const lines: GuideLine[] = []
+  const lines: UnmarkedLine[] = []
   // A run of changed rows reads as one block removed, then its replacement.
-  let pendingAdded: GuideLine[] = []
+  let pendingAdded: UnmarkedLine[] = []
   const flushAdded = (): void => {
     lines.push(...pendingAdded)
     pendingAdded = []
@@ -287,12 +303,12 @@ function versionLines(before: UnitSnapshot, after: UnitSnapshot): GuideLine[] {
   return lines
 }
 
-function hunkLines(file: ChangedFile): GuideLine[] {
+function hunkLines(file: ChangedFile): UnmarkedLine[] {
   const { content } = file.diff
   if (content.kind === FileContentKind.Binary) return [{ kind: GuideLineKind.Elided, text: "Binary file", oldLine: null, newLine: null }]
-  return content.hunks.flatMap((hunk): GuideLine[] => [
+  return content.hunks.flatMap((hunk): UnmarkedLine[] => [
     { kind: GuideLineKind.Hunk, text: `@@ -${hunk.oldStart},${hunk.oldLines} +${hunk.newStart},${hunk.newLines} @@ ${hunk.section}`.trimEnd(), oldLine: null, newLine: null },
-    ...hunk.lines.map((line): GuideLine => {
+    ...hunk.lines.map((line): UnmarkedLine => {
       if (line.kind === DiffLineKind.Added) return { kind: GuideLineKind.Added, text: line.content, oldLine: null, newLine: line.newLine }
       if (line.kind === DiffLineKind.Removed) return { kind: GuideLineKind.Removed, text: line.content, oldLine: line.oldLine, newLine: null }
       return { kind: GuideLineKind.Context, text: line.content, oldLine: line.oldLine, newLine: line.newLine }

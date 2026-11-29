@@ -139,7 +139,7 @@ The guided review as data, for a client that can't run the report page, such as 
 - **`reviewed`** is what's marked now, for progress and the reviewed flags.
 - **`reviewedAtOpen`** is what was marked when the reviewer opened the review. Changes since then come first on the path, with the difference from the version they saw when its `snapshot` was sent, and stay put while they work. Without it, `reviewed` is used for both.
 
-The answer holds the brief (`brief`, `notChecked`), `progress` and where to resume, the path's `stops` with their reasons, code as one column of `context`, `added`, `removed`, `hunk` and `elided` lines, callers, test evidence and findings, the `finish` screen, the `risks` overview, every changed file with its markable items and where its units are used (`files`), and the AI review (`ai`). To post the review, send `submit` the report's `headSha` and a comment per stop on its `commentLine`, as the report page does.
+The answer holds the brief (`brief`, `notChecked`), `progress` and where to resume, the path's `stops` with their reasons, code as one column of `context`, `added`, `removed`, `hunk` and `elided` lines (`commentable` marks those a host takes a comment on), callers, test evidence and findings, the `finish` screen, the `risks` overview, every changed file with its markable items and where its units are used (`files`), and the AI review (`ai`). To post the review, send `submit` the report's `headSha` and a comment per stop on its `commentLine`, as the report page does.
 
 Added in Walkdiff 0.15.0; an older app answers `404`.
 

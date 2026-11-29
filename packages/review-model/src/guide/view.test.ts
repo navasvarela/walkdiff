@@ -74,6 +74,8 @@ describe("buildGuideView", () => {
       ["context", 3, 3, "}"],
     ])
     expect(stop?.callers).toEqual({ summary: "Used in 1 place", references: [{ path: "src/caller.ts", line: 4, snippet: "retry()", untouched: true }] })
+    // Only the hunk's own line takes a comment; the rest of the function is outside the diff.
+    expect(stop?.code.map((line) => line.commentable)).toEqual([false, false, true, false])
     expect(stop?.commentLine).toBe(2)
     expect(stop?.reasons).toContain("1 place this PR didn't change depends on it")
   })
