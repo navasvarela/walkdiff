@@ -40,7 +40,7 @@ Reviews run in the Walkdiff app on your machine (`npx walkdiff app`), the same o
 
 It talks to the app with `curl`, passing the app's key on curl's standard input, so the key never appears in the process list. The API is described in [docs/app-api.md](../../docs/app-api.md).
 
-You need Neovim 0.10 or later, `curl`, `git`, and Walkdiff 0.15.0 or later for the guided review (0.14.0 for the rest) with Node.js 22.18 or later. For private repositories, the app needs a login: `GITHUB_TOKEN`, the GitHub CLI's login, or `GITLAB_TOKEN`. For GitHub Enterprise or self-managed GitLab, add the host to `WALKDIFF_TRUSTED_GITHUB_HOSTS` or `WALKDIFF_TRUSTED_GITLAB_HOSTS`, as the [configuration guide](../../docs/configuration.md) describes.
+You need Neovim 0.10 or later, `curl`, `git`, and Walkdiff 0.14.0 or later with Node.js 22.18 or later; the guided review needs 0.15.0. For private repositories, the app needs a login: `GITHUB_TOKEN`, the GitHub CLI's login, or `GITLAB_TOKEN`. For GitHub Enterprise or self-managed GitLab, add the host to `WALKDIFF_TRUSTED_GITHUB_HOSTS` or `WALKDIFF_TRUSTED_GITLAB_HOSTS`, as the [configuration guide](../../docs/configuration.md) describes.
 
 `:Walkdiff branch` looks for the pull request where `git push` sends your branch: its push remote, or the remote it tracks, or `origin`, under the branch's own name (or the tracked branch's, with `push.default=upstream`).
 
