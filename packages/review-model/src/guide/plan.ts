@@ -89,6 +89,9 @@ function isDecision(finding: Risk, dimensions: readonly Dimension[] | undefined)
 
 const FIRST_SENTENCE = /^.+?[.!?](?=\s|$)/
 
+/** What top-level code is called: it has no name of its own. */
+export const MODULE_SCOPE_TITLE = "Imports and top-level code"
+
 export interface ReviewStop {
   /** Null for a file without functions to show, such as a CI pipeline. */
   readonly unit: ChangedUnit | null
@@ -220,7 +223,7 @@ function buildUnitStop(unit: ChangedUnit, file: ChangedFile, inFile: readonly Ri
   const relatedTests = testFilesMentioning(unit, file, testFiles)
   const lineCoverage = coverageOfUnit(unit, file, coverage)
   const scored = scoreUnit(unit, findings, inFile, relatedTests, lineCoverage)
-  return { unit, file, title: unit.kind === UnitKind.ModuleScope ? "Imports and top-level code" : unit.qualifiedName, reasons: scored.reasons.slice(0, MAX_REASONS_SHOWN), points: scored.points, findings, relatedTests, coverage: lineCoverage }
+  return { unit, file, title: unit.kind === UnitKind.ModuleScope ? MODULE_SCOPE_TITLE : unit.qualifiedName, reasons: scored.reasons.slice(0, MAX_REASONS_SHOWN), points: scored.points, findings, relatedTests, coverage: lineCoverage }
 }
 
 function coverageOfUnit(unit: ChangedUnit, file: ChangedFile, coverage: TestCoverage | null): StopCoverage | null {

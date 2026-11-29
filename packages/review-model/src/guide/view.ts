@@ -2,13 +2,13 @@ import { z } from "zod"
 import { CheckOutcome, summarizeChecks } from "../checkSummary.ts"
 import { changedUnitsOf, isBehaviourChange, namesOfChecks, securitySummary, untouchedReferences } from "../queries.ts"
 import { commentableLines, previousPathOf } from "../diffLines.ts"
-import { AiReviewStatus, DiffLineKind, FileContentKind, IntentVerdict, isHostedPullRequest, RiskSeverity, unitSnapshotSchema } from "../schema.ts"
+import { AiReviewStatus, DiffLineKind, FileContentKind, IntentVerdict, isHostedPullRequest, RiskSeverity, UnitKind, unitSnapshotSchema } from "../schema.ts"
 import type { ChangedFile, ChangedUnit, Citation, ReviewModel, Risk, UnitSnapshot } from "../schema.ts"
 import { digestAiReview, aiNotesForStop } from "./aiDigest.ts"
 import { alignLines, foldUnchangedRuns } from "./alignLines.ts"
 import { impactHeadline } from "./impactHeadline.ts"
 import { dimensionSections, KIND_LABELS, kindSummary } from "./overview.ts"
-import { changeSummary, PATH_RULES } from "./plan.ts"
+import { changeSummary, MODULE_SCOPE_TITLE, PATH_RULES } from "./plan.ts"
 import type { ReviewPlan, ReviewStop } from "./plan.ts"
 import { changedSinceReview, firstAddedLine, isItemReviewed, isReviewed, itemsOfFile, nextUnreviewedStop, overallProgress, pathProgress, remainingOffPath, reviewPlanFor, stopItems } from "./progress.ts"
 import type { ReviewItem, ReviewState } from "./progress.ts"
@@ -345,15 +345,20 @@ function fileOf(file: ChangedFile, state: ReviewState): GuideView["files"][numbe
     noise: file.noise?.kind ?? null,
     items: itemsOfFile(file).map((item) => ({
       ...markOf(item),
-      label: item.label,
+      label: item.unit === null ? item.label : unitName(item.unit),
       change: item.unit === null ? null : (changeOf.get(item.unit) ?? null),
       reviewed: isItemReviewed(item, state),
       changedSinceReview: state.reviewed.has(item.id) && !isItemReviewed(item, state),
     })),
     impact: changedUnitsOf(file)
       .filter((unit) => isBehaviourChange(unit.change))
-      .flatMap((unit) => (unit.impact === null ? [] : [{ unit: unit.qualifiedName, headline: impactHeadline(unit, unit.impact).text, references: referencesOf(unit) }])),
+      .flatMap((unit) => (unit.impact === null ? [] : [{ unit: unitName(unit), headline: impactHeadline(unit, unit.impact).text, references: referencesOf(unit) }])),
   }
+}
+
+/** A unit as its stop is titled: top-level code has no name of its own. */
+function unitName(unit: ChangedUnit): string {
+  return unit.kind === UnitKind.ModuleScope ? MODULE_SCOPE_TITLE : unit.qualifiedName
 }
 
 function aiOf(review: ReviewModel): GuideView["ai"] {
