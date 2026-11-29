@@ -124,6 +124,25 @@ Removes the review from the list.
 
 The review's report as data: the same `review.json` the report page is drawn from (`reviewModelSchema` in `packages/review-model`). It holds the PR's details and commits, every changed file with its diff and changed units, where other code uses them, the risks found, the review path and the AI review. `404` when the review has no report yet.
 
+### `POST api/reviews/:id/guide`
+
+The guided review as data, for a client that can't run the report page, such as the Neovim plugin. It carries the same path, wording and findings the report page shows, worked out by the same code, so a client only lays it out (`guideViewSchema` in `packages/review-model/src/guide/view.ts`). It's a `POST` because the reviewer's marks decide part of it:
+
+```json
+{
+  "reviewed": [{ "id": "src/retry.ts\u0000function\u0000retry\u00000", "fingerprint": "1x2y.abcd" }],
+  "reviewedAtOpen": [{ "id": "src/retry.ts\u0000function\u0000retry\u00000", "fingerprint": "9z8w.efgh", "snapshot": { "startLine": 1, "endLine": 3, "text": "…", "elidesNestedUnits": false } }]
+}
+```
+
+- **Marks.** A client keeps the `items` of each stop it marks as reviewed: their `id`, `fingerprint` and `snapshot`. An item's `id` stays the same across new commits, and its `fingerprint` changes when its code does.
+- **`reviewed`** is what's marked now, for progress and the reviewed flags.
+- **`reviewedAtOpen`** is what was marked when the reviewer opened the review. Changes since then come first on the path, with the difference from the version they saw when its `snapshot` was sent, and stay put while they work. Without it, `reviewed` is used for both.
+
+The answer holds the brief (`brief`, `notChecked`), `progress` and where to resume, the path's `stops` with their reasons, code as one column of `context`, `added`, `removed`, `hunk` and `elided` lines, callers, test evidence and findings, the `finish` screen, the `risks` overview, every changed file with its markable items and where its units are used (`files`), and the AI review (`ai`). To post the review, send `submit` the report's `headSha` and a comment per stop on its `commentLine`, as the report page does.
+
+Added in Walkdiff 0.15.0; an older app answers `404`.
+
 ### `GET api/reviews/:id/file?side=base|head&path=<path>`
 
 One changed file's text at the PR's merge base (`base`) or its head (`head`), so a client can show the change in its own diff view.

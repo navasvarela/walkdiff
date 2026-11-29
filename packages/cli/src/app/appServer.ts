@@ -6,7 +6,7 @@ import { join, resolve } from "node:path"
 import { gitHostFor, HostApiError, InvalidPullRequestUrlError, parsePullRequestUrl, pullRequestDirectoryFor } from "@walkdiff/providers"
 import type { GitHost, PullRequestDirectory, PullRequestRef, RepositoryRef, TrustedOrigins } from "@walkdiff/providers"
 import { AI_API_KEY_VARIABLE, AiUnavailableError, CoverageFileError, createAiProvider, describeChecks, firstExisting, readBlobs } from "@walkdiff/engine"
-import { acceptStackRequestSchema, addReviewRequestSchema, anthropicBaseUrlFrom, approveStackRequestSchema, appSettingsSchema, attachCoverageRequestSchema, LogLevel, replySchema, resolveThreadSchema, submitReviewSchema } from "@walkdiff/review-model"
+import { acceptStackRequestSchema, addReviewRequestSchema, buildGuideView, guideRequestSchema, anthropicBaseUrlFrom, approveStackRequestSchema, appSettingsSchema, attachCoverageRequestSchema, LogLevel, replySchema, resolveThreadSchema, submitReviewSchema } from "@walkdiff/review-model"
 import { MemberCheck, ReportChange, REVIEW_MODEL_SCHEMA_VERSION, reviewModelSchema, ReviewStatus } from "@walkdiff/review-model"
 import type { AiConnectionResult, ApproveStackRequest, CheckStatus, Log, ReviewModel, SettingsView, StackView } from "@walkdiff/review-model"
 import { readHostTokens } from "../environment.ts"
@@ -42,6 +42,8 @@ const REVIEW_ID_META = "walkdiff-review-id"
 const HOME_PATH = "/"
 // Large enough for a review with many comments.
 const MAX_REQUEST_BODY_BYTES = 1024 * 1024
+// A reviewer's marks carry the text they reviewed, which a large review can make long.
+const MAX_GUIDE_BODY_BYTES = 16 * 1024 * 1024
 // A whole monorepo's LCOV runs to tens of megabytes; only the changed lines are kept from it.
 const MAX_COVERAGE_UPLOAD_BYTES = 128 * 1024 * 1024
 const API_KEY_BYTES = 32
@@ -179,6 +181,11 @@ async function handleApi(request: IncomingMessage, response: ServerResponse, pat
   const reportData = /^\/api\/reviews\/(\d+)\/report$/.exec(pathname)
   if (reportData !== null && method === "GET") {
     await sendReportData(response, Number(reportData[1]), context)
+    return
+  }
+  const guide = /^\/api\/reviews\/(\d+)\/guide$/.exec(pathname)
+  if (guide !== null && method === "POST") {
+    await sendGuide(request, response, Number(guide[1]), context)
     return
   }
   const lookup = PULL_REQUEST_LOOKUPS.get(pathname)
@@ -522,6 +529,21 @@ async function sendReportData(response: ServerResponse, id: number, context: App
     return
   }
   sendJson(response, 200, model)
+}
+
+/** The guided review of a report, for a client that can't run the report page. POST, since it takes the reviewer's marks. */
+async function sendGuide(request: IncomingMessage, response: ServerResponse, id: number, context: AppContext): Promise<void> {
+  const parsed = guideRequestSchema.safeParse(await readJsonBody(request, MAX_GUIDE_BODY_BYTES))
+  if (!parsed.success) {
+    sendJson(response, 400, { error: "Expected the reviewer's marks: { reviewed: [{ id, fingerprint }] }" })
+    return
+  }
+  const model = await readReviewModel(context.store.reportDirOf(id))
+  if (model === undefined) {
+    sendJson(response, 404, { error: "This review has no report. Refresh it to create one." })
+    return
+  }
+  sendJson(response, 200, buildGuideView(model, parsed.data))
 }
 
 const FileSide = { Base: "base", Head: "head" } as const

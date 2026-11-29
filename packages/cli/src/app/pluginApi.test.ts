@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { dirname, join } from "node:path"
 import { promisify } from "node:util"
-import { commitShaSchema, REVIEW_MODEL_SCHEMA_VERSION, reviewModelSchema } from "@walkdiff/review-model"
+import { commitShaSchema, guideViewSchema, REVIEW_MODEL_SCHEMA_VERSION, reviewModelSchema } from "@walkdiff/review-model"
 import type { CommitSha, PullRequestListing, ReviewModel } from "@walkdiff/review-model"
 import { HostApiError, NotSignedInError } from "@walkdiff/providers"
 import type { PullRequestDirectory, RepositoryRef } from "@walkdiff/providers"
@@ -102,6 +102,16 @@ describe("the API for editor plugins", () => {
     const report: unknown = await (await get(`api/reviews/${id}/report`)).json()
     expect(reviewModelSchema.parse(report).pullRequest.title).toBe("Cap retries")
     expect((await get("api/reviews/999/report")).status).toBe(404)
+  })
+
+  it("serves the guided review for the reviewer's marks", async () => {
+    const post = (path: string, body: unknown, key: string = KEY): Promise<Response> => fetch(`${server.url}${path}`, { method: "POST", headers: { ...headers, [API_KEY_HEADER]: key }, body: JSON.stringify(body) })
+    const view = guideViewSchema.parse(await (await post(`api/reviews/${id}/guide`, { reviewed: [] })).json())
+    expect(view.title).toBe("Cap retries")
+    expect(view.files.map((file) => file.path)).toEqual(["src/retry.ts", "src/limits.ts"])
+    expect((await post(`api/reviews/${id}/guide`, { reviewed: [{ id: "" }] })).status).toBe(400)
+    expect((await post("api/reviews/999/guide", {})).status).toBe(404)
+    expect((await post(`api/reviews/${id}/guide`, {}, "wrong")).status).toBe(401)
   })
 
   it("serves a changed file at the PR's base or head", async () => {

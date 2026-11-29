@@ -20,3 +20,5 @@ export { Tone, changeLabel, isQuiet, summarizeFile, UNIT_KIND_LABELS, unitAnchor
 export type { ChangeLabel, FileSummary } from "./unitChange.ts"
 export { pathTitle, briefNote, changedSinceNote, allClearNote, offPathNote, notCheckedTitle, NOT_CHECKED_LEDE, leftOutLines, PATH_INTRO, PATH_MISSES, aiBriefNote, noReasonNote, callersSummary, coverageSentences, fileNotInCoverageNote, noLineDataNote, NO_RELATED_TESTS, RELATED_TESTS_LEAD, RELATED_TESTS_CAVEAT, testEvidenceLines, finishTitle, finishLede, remainingLines } from "./wording.ts"
 export type { LeadAndDetail } from "./wording.ts"
+export { buildGuideView, GuideLineKind, guideRequestSchema, guideViewSchema, reviewedMarkSchema } from "./view.ts"
+export type { GuideFinding, GuideLine, GuideRequest, GuideStop, GuideView, ReviewedMark } from "./view.ts"
