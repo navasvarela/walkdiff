@@ -2,7 +2,7 @@ local commands = require("walkdiff.commands")
 
 describe("complete", function()
   it("completes subcommands", function()
-    eq(commands.complete("re"), { "refresh", "remove", "report", "requests" })
+    eq(commands.complete("re"), { "refresh", "remove", "report", "requests", "review" })
     eq(#commands.complete("") >= 10, true)
   end)
 end)

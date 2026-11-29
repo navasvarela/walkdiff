@@ -8,6 +8,8 @@ local M = {}
 
 local UNAUTHORIZED = 401
 local NOT_FOUND = 404
+-- The app's answer to a route it doesn't have, as an app older than the guide endpoint gives.
+local UNKNOWN_ROUTE = "Not found"
 local FIRST_ERROR_STATUS = 400
 local JSON_OPTIONS = { luanil = { object = true, array = true } }
 
@@ -127,6 +129,36 @@ end
 
 function Client:review_requests(remote)
   return self:_request("GET", "api/review-requests?" .. query({ { "remote", remote } }))
+end
+
+--- The guided review for these marks (see docs/app-api.md).
+function Client:guide(id, marks)
+  local ok, result = pcall(self._request, self, "POST", "api/reviews/" .. id .. "/guide", marks)
+  if ok then
+    return result
+  end
+  if errors.is(result, errors.kind.request) and result.status == NOT_FOUND and result.message == UNKNOWN_ROUTE then
+    error(errors.version("The guided review needs a newer Walkdiff. Update it (npx walkdiff@latest app)."), 0)
+  end
+  error(result, 0)
+end
+
+--- The PR's review threads and reviewers, as its host has them now.
+function Client:conversation(id)
+  return self:_request("GET", "api/reviews/" .. id .. "/conversation")
+end
+
+--- Posts a review to the PR; refused once the PR has new commits since the report.
+function Client:submit(id, review)
+  return self:_request("POST", "api/reviews/" .. id .. "/submit", review)
+end
+
+function Client:reply(id, thread_id, body)
+  self:_request("POST", "api/reviews/" .. id .. "/threads/" .. M.encode(thread_id) .. "/reply", { body = body })
+end
+
+function Client:set_resolved(id, thread_id, resolved)
+  self:_request("POST", "api/reviews/" .. id .. "/threads/" .. M.encode(thread_id) .. "/resolve", { resolved = resolved })
 end
 
 --- The review's report page in the app, for a browser.

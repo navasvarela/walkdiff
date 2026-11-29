@@ -59,6 +59,11 @@ run_task = function(fn)
   async.run(fn, on_failure)
 end
 
+--- Runs `fn` as a task, with the plugin's handling of its failures.
+function M.task(fn)
+  run_task(fn)
+end
+
 local function pick_pull_request(listings, prompt)
   return select(listings, {
     prompt = prompt,
@@ -151,6 +156,10 @@ local SUBCOMMANDS = {
   end,
   link = function(args)
     add(args[1] or input({ prompt = "Pull request or merge request link: " }))
+  end,
+  review = function()
+    local app = session.client()
+    require("walkdiff.flow").open(review_in_context(app, is_ready))
   end,
   report = function()
     local app = session.client()

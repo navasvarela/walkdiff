@@ -1,5 +1,5 @@
--- The reviews list: the app's reviews with their progress. A finished review opens onto its
--- changed files and findings, and a file opens in a diff tab.
+-- The reviews list: the app's reviews with their progress. A finished review opens as the guided
+-- review, or onto its changed files and findings, and a file opens in a diff tab.
 local async = require("walkdiff.async")
 local buffers = require("walkdiff.buffers")
 local errors = require("walkdiff.errors")
@@ -16,7 +16,7 @@ local POLL_MS = 2000
 local WIDTH = 72
 local HEADER = {
   "Walkdiff reviews",
-  "<CR> open · o report · a analyze again · D remove · r refresh · s start the app · q close",
+  "<CR> review · <Tab> files · o browser · a analyze again · D remove · r refresh · s start · q close",
   "",
 }
 local NOT_RUNNING = {
@@ -50,7 +50,7 @@ local function announce_ready(reviews)
     state.statuses[review.id] = review.status
     local was = previous[review.id]
     if review.status == rows.status.ready and (was == rows.status.queued or was == rows.status.analyzing) then
-      vim.notify(review.displayName .. " is ready to review. Open it from :Walkdiff list.", vim.log.levels.INFO, { title = "Walkdiff" })
+      vim.notify(review.displayName .. " is ready to review. Press <CR> on it in :Walkdiff list.", vim.log.levels.INFO, { title = "Walkdiff" })
     end
   end
 end
@@ -149,6 +149,23 @@ function M.item_at_cursor()
   return state.items[vim.api.nvim_win_get_cursor(0)[1]]
 end
 
+local function not_ready(review)
+  vim.notify(rows.review_label(review) .. ": " .. rows.status_text(review), vim.log.levels.INFO, { title = "Walkdiff" })
+end
+
+local function toggle_files()
+  local item = M.item_at_cursor()
+  if item == nil then
+    return
+  end
+  if not item.review.hasReport then
+    not_ready(item.review)
+    return
+  end
+  state.expanded[item.review.id] = not state.expanded[item.review.id]
+  M.render()
+end
+
 local function activate()
   local item = M.item_at_cursor()
   if item == nil then
@@ -156,10 +173,11 @@ local function activate()
   end
   if item.kind == "review" then
     if item.review.hasReport then
-      state.expanded[item.review.id] = not state.expanded[item.review.id]
-      M.render()
+      require("walkdiff.commands").task(function()
+        require("walkdiff.flow").open(item.review)
+      end)
     else
-      vim.notify(rows.review_label(item.review) .. ": " .. rows.status_text(item.review), vim.log.levels.INFO, { title = "Walkdiff" })
+      not_ready(item.review)
     end
   elseif item.kind == "file" then
     buffers.open_diff(item.review, item.row, nil)
@@ -182,7 +200,8 @@ function M.attach(buffer)
   vim.bo[buffer].swapfile = false
   vim.bo[buffer].filetype = "walkdiff"
   local commands = require("walkdiff.commands")
-  map("<CR>", activate, "Open the review, file or finding")
+  map("<CR>", activate, "Review it, or open the file or finding")
+  map("<Tab>", toggle_files, "Show or hide its files and findings")
   map("o", function()
     commands.run({ "report" })
   end, "Open the report in the browser")
