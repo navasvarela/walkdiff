@@ -1,5 +1,6 @@
-import { UnitChangeKind, UnitImpactStatus, untouchedReferences } from "@walkdiff/review-model"
-import type { ChangedUnit, UnitImpact } from "@walkdiff/review-model"
+import { UnitChangeKind, UnitImpactStatus } from "../schema.ts"
+import { untouchedReferences } from "../queries.ts"
+import type { ChangedUnit, UnitImpact } from "../schema.ts"
 
 export const ImpactTone = { Warning: "warning", Attention: "attention", Quiet: "quiet" } as const
 export type ImpactTone = (typeof ImpactTone)[keyof typeof ImpactTone]

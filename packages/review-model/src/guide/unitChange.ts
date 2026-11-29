@@ -1,5 +1,6 @@
-import { changedUnitsOf, isBehaviourChange, ModificationWeight, UnitChangeKind, UnitKind, untouchedReferences } from "@walkdiff/review-model"
-import type { ChangedFile, ChangedUnit, UnitChange, UnitFacts } from "@walkdiff/review-model"
+import { changedUnitsOf, isBehaviourChange, untouchedReferences } from "../queries.ts"
+import { ModificationWeight, UnitChangeKind, UnitKind } from "../schema.ts"
+import type { ChangedFile, ChangedUnit, UnitChange, UnitFacts } from "../schema.ts"
 
 export const Tone = { Added: "added", Removed: "removed", Modified: "modified", Quiet: "quiet" } as const
 export type Tone = (typeof Tone)[keyof typeof Tone]

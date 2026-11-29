@@ -1,10 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react"
 import type { ReactElement, ReactNode } from "react"
-import { isHostedPullRequest, progressKey } from "@walkdiff/review-model"
-import type { ProgressRecord, PullRequest, ReviewModel } from "@walkdiff/review-model"
+import { isHostedPullRequest, progressKey, changedSinceReview, EMPTY_REVIEW_STATE, overallProgress } from "@walkdiff/review-model"
+import type { ProgressRecord, PullRequest, ReviewModel, ReviewItem, ReviewState } from "@walkdiff/review-model"
 import { host } from "./host.ts"
-import { changedSinceReview, EMPTY_REVIEW_STATE, overallProgress, parseSavedState, serializeState, withComment, withReviewed } from "./reviewProgress.ts"
-import type { ReviewItem, ReviewState } from "./reviewProgress.ts"
+import { parseSavedState, serializeState, withComment, withReviewed } from "./reviewProgress.ts"
 
 const STORAGE_KEY_PREFIX = "walkdiff-review:"
 

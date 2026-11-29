@@ -1,6 +1,5 @@
 import { DiffLineKind, FileContentKind, LineSide } from "@walkdiff/review-model"
-import type { ChangedFile, DiffLine, ReviewThread } from "@walkdiff/review-model"
-import type { ReviewStop } from "./reviewPlan.ts"
+import type { ChangedFile, DiffLine, ReviewThread, ReviewStop } from "@walkdiff/review-model"
 
 // Enough to recognise the code without opening the file: two lines either side.
 const CONTEXT_LINES = 2

@@ -1,9 +1,7 @@
 import { useEffect, useState } from "react"
 import type { ReactElement } from "react"
-import { changedUnitsOf, UnitChangeKind, UnitImpactStatus, untouchedReferences } from "@walkdiff/review-model"
+import { changedUnitsOf, UnitChangeKind, UnitImpactStatus, untouchedReferences, impactHeadline, UNIT_KIND_LABELS } from "@walkdiff/review-model"
 import type { ChangedFile, ChangedUnit, PullRequest, UnitImpact, UnitRef } from "@walkdiff/review-model"
-import { impactHeadline } from "../impactHeadline.ts"
-import { UNIT_KIND_LABELS } from "../unitChange.ts"
 import { ImpactPanel } from "./ImpactPanel.tsx"
 
 interface ImpactEntry {

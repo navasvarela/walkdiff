@@ -163,3 +163,4 @@ export { commentableLines, describeRange, lineNumberOf, previousPathOf, rangeBet
 export type { CommentableLines, CommentedFile } from "./diffLines.ts"
 export { REPORT_SAVED_STATE_ELEMENT_ID, REPORT_TRANSPORT_META, ReportRequestMethod, ReportTransport, reportMessageSchema, reportReplySchema, savedReportStateSchema } from "./reportBridge.ts"
 export type { ReportMessage, ReportReply } from "./reportBridge.ts"
+export * from "./guide/index.ts"

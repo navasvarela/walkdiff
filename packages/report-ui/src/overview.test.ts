@@ -1,7 +1,7 @@
-import { DimensionKind, RiskCategory } from "@walkdiff/review-model"
+import { DimensionKind, RiskCategory, dimensionSections, kindSummary } from "@walkdiff/review-model"
 import type { Dimension, Risk, RiskAssessment, RiskSeverity } from "@walkdiff/review-model"
 import { describe, expect, it } from "vitest"
-import { dimensionSections, kindSummary, overviewHash, overviewSectionFromHash } from "./overview.ts"
+import { overviewHash, overviewSectionFromHash } from "./overview.ts"
 import { ReportTab, tabFromHash } from "./tabs.ts"
 
 function finding(category: string, severity: RiskSeverity, title = category): Risk {

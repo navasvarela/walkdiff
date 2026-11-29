@@ -1,10 +1,7 @@
 import type { ReactElement } from "react"
-import { changedUnitsOf, FileChangeStatus } from "@walkdiff/review-model"
+import { changedUnitsOf, FileChangeStatus, fileProgress, findingsInFile, SEVERITY_LABELS, worstSeverity, summarizeFile } from "@walkdiff/review-model"
 import type { ChangedFile, Risk } from "@walkdiff/review-model"
-import { fileProgress } from "../reviewProgress.ts"
 import { useReviewState } from "../reviewState.tsx"
-import { findingsInFile, SEVERITY_LABELS, worstSeverity } from "../risks.ts"
-import { summarizeFile } from "../unitChange.ts"
 
 interface StatusBadge {
   readonly letter: string

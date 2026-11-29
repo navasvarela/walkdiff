@@ -1,8 +1,6 @@
 import type { ReactElement } from "react"
-import { AiReviewStatus, CitationSide, IntentVerdict } from "@walkdiff/review-model"
-import type { AiReview, Citation, PullRequest } from "@walkdiff/review-model"
-import { digestAiReview } from "../aiDigest.ts"
-import type { AiDigest } from "../aiDigest.ts"
+import { AiReviewStatus, CitationSide, IntentVerdict, digestAiReview } from "@walkdiff/review-model"
+import type { AiReview, Citation, PullRequest, AiDigest } from "@walkdiff/review-model"
 import { sourceLineUrl } from "../sourceLinks.ts"
 import { HostLink } from "./HostLink.tsx"
 

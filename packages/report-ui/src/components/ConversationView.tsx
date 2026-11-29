@@ -1,10 +1,9 @@
 import { useState } from "react"
 import type { ReactElement } from "react"
 import { DiffLineKind, LineSide, ReviewerState } from "@walkdiff/review-model"
-import type { ChangedFile, DiffLine, ReviewThread } from "@walkdiff/review-model"
+import type { ChangedFile, DiffLine, ReviewThread, ReviewStop } from "@walkdiff/review-model"
 import { isWebLink, replyToThread, setThreadResolved } from "../appApi.ts"
 import { useConversation, useReloadConversation } from "../conversationState.tsx"
-import type { ReviewStop } from "../reviewPlan.ts"
 import { isThreadOnStop, threadContext, threadTarget } from "../threadPlaces.ts"
 import type { ContextLine, LinePlace } from "../threadPlaces.ts"
 

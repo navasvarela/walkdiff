@@ -1,8 +1,8 @@
 import { useId, useState } from "react"
 import type { ReactElement } from "react"
 import { isConnectedToApp } from "../appApi.ts"
-import { isReviewed } from "../reviewProgress.ts"
-import type { ReviewItem } from "../reviewProgress.ts"
+import { isReviewed } from "@walkdiff/review-model"
+import type { ReviewItem } from "@walkdiff/review-model"
 import { useReviewState } from "../reviewState.tsx"
 
 interface ReviewControlsProps {

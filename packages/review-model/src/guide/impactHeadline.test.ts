@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
-import { ModificationWeight, UnitChangeKind, UnitImpactStatus, UnitKind } from "@walkdiff/review-model"
-import type { ChangedUnit, UnitChange, UnitImpact } from "@walkdiff/review-model"
+import { ModificationWeight, UnitChangeKind, UnitImpactStatus, UnitKind } from "../schema.ts"
+import type { ChangedUnit, UnitChange, UnitImpact } from "../schema.ts"
 import { impactHeadline } from "./impactHeadline.ts"
 
 const SNAPSHOT = { startLine: 1, endLine: 2, text: "x", elidesNestedUnits: false }

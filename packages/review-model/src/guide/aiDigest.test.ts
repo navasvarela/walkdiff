@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
-import type { AiReview, Citation, ChangedFile, ChangedUnit } from "@walkdiff/review-model"
+import type { AiReview, Citation, ChangedFile, ChangedUnit } from "../schema.ts"
 import { aiNotesForStop, digestAiReview } from "./aiDigest.ts"
-import type { ReviewStop } from "./reviewPlan.ts"
+import type { ReviewStop } from "./plan.ts"
 
 const citation = (path: string, startLine: number, endLine = startLine): Citation => ({ path, side: "after", startLine, endLine })
 

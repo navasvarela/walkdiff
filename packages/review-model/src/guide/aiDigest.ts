@@ -1,6 +1,6 @@
-import { AiReviewStatus, CitationSide, IntentVerdict } from "@walkdiff/review-model"
-import type { AiReview, Citation, IntentFinding, ReviewerQuestion } from "@walkdiff/review-model"
-import type { ReviewStop } from "./reviewPlan.ts"
+import { AiReviewStatus, CitationSide, IntentVerdict } from "../schema.ts"
+import type { AiReview, Citation, IntentFinding, ReviewerQuestion } from "../schema.ts"
+import type { ReviewStop } from "./plan.ts"
 
 export interface AiDigest {
   /** Where the code and the description disagree: the part a reviewer must act on. */

@@ -1,5 +1,5 @@
-import { RiskSeverity } from "@walkdiff/review-model"
-import type { Risk } from "@walkdiff/review-model"
+import { RiskSeverity } from "../schema.ts"
+import type { Risk } from "../schema.ts"
 
 export const SEVERITY_LABELS: Readonly<Record<RiskSeverity, string>> = {
   [RiskSeverity.High]: "High",

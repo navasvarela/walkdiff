@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest"
-import type { ChangedFile, DiffLine, ReviewThread } from "@walkdiff/review-model"
+import type { ChangedFile, DiffLine, ReviewThread, ReviewStop } from "@walkdiff/review-model"
 import { openCommentCountsByPath, openCommentsOnStop, threadContext } from "./threadPlaces.ts"
-import type { ReviewStop } from "./reviewPlan.ts"
 
 const LINES: readonly DiffLine[] = [
   { kind: "context", content: "a", oldLine: 1, newLine: 1 },

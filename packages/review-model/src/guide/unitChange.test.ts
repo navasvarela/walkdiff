@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
-import { UnitChangeKind } from "@walkdiff/review-model"
-import type { UnitChange } from "@walkdiff/review-model"
+import { UnitChangeKind } from "../schema.ts"
+import type { UnitChange } from "../schema.ts"
 import { changeLabel, Tone } from "./unitChange.ts"
 
 const SNAPSHOT = { startLine: 1, endLine: 2, text: "body", elidesNestedUnits: false }

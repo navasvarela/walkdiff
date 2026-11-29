@@ -1,8 +1,7 @@
-import { readFileSync } from "node:fs"
 import { describe, expect, it } from "vitest"
-import { DimensionKind, ModificationWeight, REVIEW_MODEL_SCHEMA_VERSION, reviewModelSchema, RiskCategory, RiskSeverity, SyntaxAnalysisStatus, UnitChangeKind, UnitImpactStatus, UnitKind } from "@walkdiff/review-model"
-import type { ChangedFile, ChangedUnit, Dimension, ReviewModel, Risk, UnitKind as UnitKindType } from "@walkdiff/review-model"
-import { buildReviewPlan, GuideRouteKind, guideRouteFromHash } from "./reviewPlan.ts"
+import { DimensionKind, ModificationWeight, REVIEW_MODEL_SCHEMA_VERSION, reviewModelSchema, RiskCategory, RiskSeverity, SyntaxAnalysisStatus, UnitChangeKind, UnitImpactStatus, UnitKind } from "../schema.ts"
+import type { ChangedFile, ChangedUnit, Dimension, ReviewModel, Risk, UnitKind as UnitKindType } from "../schema.ts"
+import { buildReviewPlan } from "./plan.ts"
 
 const SNAPSHOT = { startLine: 1, endLine: 5, text: "body", elidesNestedUnits: false }
 
@@ -285,26 +284,5 @@ describe("breaking changes on the path", () => {
       [finding(RiskCategory.DangerousApi, RiskSeverity.Medium, "exec", "a.ts", 1), breaking("breaks no longer takes a", "b.ts", 1, "breaks"), finding(RiskCategory.DangerousApi, RiskSeverity.High, "eval", "c.ts", 1)],
     )
     expect(titles(model)).toEqual(["dangerous", "breaks", "ordinary"])
-  })
-})
-
-describe("guideRouteFromHash", () => {
-  it.each([
-    ["", { kind: GuideRouteKind.Brief }],
-    ["#review", { kind: GuideRouteKind.Brief }],
-    ["#review/3", { kind: GuideRouteKind.Stop, index: 3 }],
-    ["#review/finish", { kind: GuideRouteKind.Finish }],
-    ["#changes", undefined],
-    ["#risks", undefined],
-  ])("reads %j", (hash, route) => {
-    expect(guideRouteFromHash(hash)).toEqual(route)
-  })
-})
-
-describe("the stylesheet", () => {
-  // An unbalanced brace leaves no build error: every later rule silently nests inside the open one.
-  it("closes every rule", () => {
-    const css = readFileSync(new URL("./styles.css", import.meta.url), "utf8")
-    expect(css.split("{").length).toBe(css.split("}").length)
   })
 })

@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest"
-import { ModificationWeight, SyntaxAnalysisStatus, UnitChangeKind, UnitKind } from "@walkdiff/review-model"
-import type { ChangedFile, ChangedUnit } from "@walkdiff/review-model"
-import type { ReviewPlan, ReviewStop } from "./reviewPlan.ts"
-import { changedSinceReview, commentsAsMarkdown, commentsOnItems, EMPTY_REVIEW_STATE, fileProgress, isReviewed, ItemKind, itemsOfFile, nextUnreviewedStop, overallProgress, parseSavedState, pathProgress, remainingOffPath, serializeState, reviewCommentsFrom, stopItems, unitItem, unitItemId, withChangedFirst, withComment, withReviewed } from "./reviewProgress.ts"
+import { ModificationWeight, SyntaxAnalysisStatus, UnitChangeKind, UnitKind, changedSinceReview, EMPTY_REVIEW_STATE, fileProgress, isReviewed, ItemKind, itemsOfFile, nextUnreviewedStop, overallProgress, pathProgress, remainingOffPath, stopItems, unitItem, unitItemId, withChangedFirst } from "@walkdiff/review-model"
+import type { ChangedFile, ChangedUnit, ReviewPlan, ReviewStop } from "@walkdiff/review-model"
+import { commentsAsMarkdown, commentsOnItems, parseSavedState, serializeState, reviewCommentsFrom, withComment, withReviewed } from "./reviewProgress.ts"
 
 const SNAPSHOT = { startLine: 1, endLine: 5, text: "body", elidesNestedUnits: false }
 

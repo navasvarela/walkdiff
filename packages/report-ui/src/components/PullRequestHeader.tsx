@@ -1,8 +1,7 @@
 import type { ReactElement } from "react"
 import { host } from "../host.ts"
-import { isHostedPullRequest, SECURITY_SCAN_LIMITS, securitySummary } from "@walkdiff/review-model"
+import { isHostedPullRequest, SECURITY_SCAN_LIMITS, securitySummary, summarizeFile } from "@walkdiff/review-model"
 import type { ChangedFile, PullRequest, RiskAssessment } from "@walkdiff/review-model"
-import { summarizeFile } from "../unitChange.ts"
 
 const SHORT_SHA_LENGTH = 7
 
