@@ -55,7 +55,7 @@ To install a build in your own VS Code, package it and install the `.vsix`:
 
 ```sh
 pnpm --filter walkdiff-vscode package
-code --install-extension packages/vscode/walkdiff-vscode-0.2.0.vsix
+code --install-extension packages/vscode/walkdiff-vscode-0.2.1.vsix
 ```
 
 The extension is bundled into `dist/extension.cjs` with rolldown. Building it also writes `dist/report.html`, the report UI the app serves, which the report panel fills with each review; run `pnpm build:ui` first. The panel's page has no key: it posts each call to the app to the extension, which passes on only the ones its review needs. The extension's logic that doesn't need VS Code (the connection file, the API client, the report page and the calls it may make, the rows of the reviews view) has unit tests that run with the rest: `pnpm test`. The app's API is described in [docs/app-api.md](https://github.com/navasvarela/walkdiff/blob/main/docs/app-api.md).

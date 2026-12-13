@@ -1,5 +1,6 @@
 import { REPORT_SAVED_STATE_ELEMENT_ID, REPORT_TRANSPORT_META, ReportTransport, reportReplySchema, savedReportStateSchema } from "@walkdiff/review-model"
 import type { ReportMessage, ReportRequestMethod } from "@walkdiff/review-model"
+import { followSectionLinks } from "./sectionLinks.ts"
 
 const API_KEY_HEADER = "X-Walkdiff-Key"
 const API_KEY_META = "walkdiff-api-key"
@@ -104,6 +105,7 @@ function savedStateFromPage(): Map<string, string> {
 }
 
 function editorHost(api: EditorApi): ReportHost {
+  followSectionLinks()
   const saved = savedStateFromPage()
   const pending = new Map<number, { readonly resolve: (body: unknown) => void; readonly reject: (error: Error) => void }>()
   let nextId = 0

@@ -2,7 +2,7 @@
   "name": "walkdiff-vscode",
   "displayName": "Walkdiff",
   "description": "Review GitHub pull requests and GitLab merge requests with Walkdiff: each changed function whole, where the rest of the code uses it, and what looks risky.",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "publisher": "navasvarela",
   "preview": true,
   "private": true,
