@@ -35,7 +35,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: "24"
           # A release is built from the lockfile alone, never from a cache another run could have filled.
@@ -58,7 +58,7 @@ jobs:
       - run: pnpm build:ui
       - run: pnpm --filter walkdiff-vscode package
       - name: Sign in to Microsoft Entra
-        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        uses: azure/login@dd104cccd42cbd608de2c6d3d0c5822097a29b4e # v3.1.1
         with:
           client-id: ${{ vars.VSCODE_MARKETPLACE_CLIENT_ID }}
           tenant-id: ${{ vars.VSCODE_MARKETPLACE_TENANT_ID }}
